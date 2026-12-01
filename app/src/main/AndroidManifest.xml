@@ -53,6 +53,7 @@
         <activity android:name=".AnalysisActivity" android:exported="false" />
         <activity android:name=".IndoorActivity" android:exported="false" />
         <activity android:name=".SecurityActivity" android:exported="false" />
+        <activity android:name=".PosActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".FinderActivity"

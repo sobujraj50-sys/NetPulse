@@ -122,6 +122,11 @@ object SiteFinder {
         }
     }
 
+    /** Forget in-memory data so it is read again from storage (after a restore). */
+    fun reload() {
+        cache.clear(); counts.clear(); lastPos.clear(); sinceEstimate.clear(); loaded = false
+    }
+
     fun clearAll() {
         dir.listFiles()?.forEach { it.delete() }
         prefs().edit().clear().apply()

@@ -174,6 +174,54 @@ class SettingsActivity : AppCompatActivity() {
         }.start()
     }
 
+    private var backupWithLogs = false
+
+    private val createBackup = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) runBackground({
+            val r = Backup.export(this, uri, backupWithLogs)
+            getString(R.string.backup_ok_fmt, r.files, sizeText(r.bytes))
+        }, restart = false)
+    }
+
+    private val pickRestore = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runBackground({
+            val r = Backup.restore(this, uri)
+            getString(R.string.restore_ok_fmt, r.files)
+        }, restart = true)
+    }
+
+    private fun launchBackup() {
+        val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        createBackup.launch("NetPulse_backup_$d.zip")
+    }
+
+    private fun runBackground(work: () -> String, restart: Boolean) {
+        android.widget.Toast.makeText(this, R.string.please_wait, android.widget.Toast.LENGTH_SHORT).show()
+        Thread {
+            var ok = true
+            val msg = try { work() } catch (e: Exception) { ok = false; getString(R.string.error_fmt, e.message ?: e.javaClass.simpleName) }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                val b = AlertDialog.Builder(this).setMessage(msg)
+                if (restart && ok) b.setCancelable(false).setPositiveButton(R.string.restart_now) { _, _ -> restartApp() }
+                else b.setPositiveButton(android.R.string.ok, null)
+                b.show()
+            }
+        }.start()
+    }
+
+    private fun restartApp() {
+        SiteDb.reload(); PosDb.reload(); SiteFinder.reload()
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        finish()
+    }
+
+    private fun sizeText(b: Long): String = when {
+        b >= 1_048_576 -> String.format(java.util.Locale.US, "%.1f MB", b / 1_048_576.0)
+        b >= 1024 -> String.format(java.util.Locale.US, "%.0f KB", b / 1024.0)
+        else -> "$b B"
+    }
+
     private fun build() {
         list.removeAllViews()
 
@@ -251,6 +299,24 @@ class SettingsActivity : AppCompatActivity() {
             AlertDialog.Builder(this)
                 .setMessage(R.string.est_clear_confirm)
                 .setPositiveButton(R.string.remove) { _, _ -> SiteFinder.clearAll(); build() }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        section(R.string.sec_backup)
+        item(R.string.backup_now, getString(R.string.backup_now_desc)) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.backup_now)
+                .setMessage(R.string.backup_logs_q)
+                .setPositiveButton(R.string.backup_with_logs) { _, _ -> backupWithLogs = true; launchBackup() }
+                .setNegativeButton(R.string.backup_without_logs) { _, _ -> backupWithLogs = false; launchBackup() }
+                .show()
+        }
+        item(R.string.backup_restore, getString(R.string.backup_restore_desc)) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.backup_restore)
+                .setMessage(R.string.backup_restore_warn)
+                .setPositiveButton(R.string.backup_choose_file) { _, _ -> pickRestore.launch(arrayOf("*/*")) }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
         }

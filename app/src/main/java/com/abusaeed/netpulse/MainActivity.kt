@@ -433,6 +433,11 @@ class MainActivity : AppCompatActivity() {
                 if (c == null || Monitor.dir.key(c) == null) Toast.makeText(this@MainActivity, R.string.no_cell_id, Toast.LENGTH_SHORT).show()
                 else editName(c)
             }
+            setOnLongClickListener {
+                val n = Monitor.snap?.serving?.let { Monitor.dir.name(it) }
+                if (n != null && PosDb.count > 0) startActivity(Intent(this@MainActivity, PosActivity::class.java).putExtra("tower", n))
+                true
+            }
         }
         towerAddrTv = tv(kv(str(R.string.tower_address), "--"), 14f)
         towerTv = tv(kv(str(R.string.tower), "--"), 14f).apply {
@@ -747,7 +752,8 @@ class MainActivity : AppCompatActivity() {
         } else {
             val name = dir.name(c)
             if (name != null) {
-                nameTv.text = kv(str(R.string.cell_name), name, p.accent)
+                val posN = if (PosDb.count > 0) PosDb.posOfTower(name).size else 0
+                nameTv.text = kv(str(R.string.cell_name), name + (if (posN > 0) "   🏪 " + getString(R.string.pos_count_short_fmt, posN) + " ›" else ""), p.accent)
             } else {
                 val sug = if (SiteDb.count > 0) SiteDb.nearest(c, 1) else null
                 val m = sug?.second?.firstOrNull()
@@ -1260,6 +1266,7 @@ class MainActivity : AppCompatActivity() {
         R.string.hub_analysis to AnalysisActivity::class.java,
         R.string.hub_indoor to IndoorActivity::class.java,
         R.string.hub_security to SecurityActivity::class.java,
+        R.string.hub_pos to PosActivity::class.java,
     )
 
     private fun buildInfoPage(): View {

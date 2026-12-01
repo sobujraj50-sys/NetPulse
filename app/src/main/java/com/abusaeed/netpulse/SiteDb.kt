@@ -44,6 +44,8 @@ object SiteDb {
 
     val count: Int get() = sites.size
 
+    fun reload() { if (::app.isInitialized) load() }
+
     /** PLMN ("47002") the list belongs to, or "" for any operator. */
     var plmn: String
         get() = prefs().getString("plmn", "") ?: ""
@@ -81,6 +83,8 @@ object SiteDb {
         links().edit().remove(k).apply()
     }
 
+    fun byName(n: String): Site? = sites.firstOrNull { it.name.equals(n, true) }
+
     fun search(q: String, limit: Int = 30): List<Site> {
         val t = q.trim().lowercase(Locale.ROOT)
         if (t.isEmpty()) return sites.take(limit)
@@ -114,6 +118,14 @@ object SiteDb {
         return kind to list
     }
 
+    /** Nearest sites to any point (used for POS shops). */
+    fun nearestTo(lat: Double, lon: Double, limit: Int = 1): List<Match> {
+        val d = FloatArray(1)
+        return sites.asSequence().filter { !it.lat.isNaN() }.map {
+            Location.distanceBetween(lat, lon, it.lat, it.lon, d); Match(it, d[0].toDouble())
+        }.sortedBy { it.distM }.take(limit).toList()
+    }
+
     /** A suggestion that is clearly the right one (close, and well ahead of the next site). */
     fun confidentSuggestion(c: CellData): Match? {
         val (kind, list) = nearest(c, 2)
@@ -138,6 +150,7 @@ object SiteDb {
         } catch (e: Exception) { emptyList() }
         byNode = sites.filter { it.node != null }.associateBy { it.node!! }
         byCell = sites.filter { it.cellId != null }.associateBy { it.cellId!! }
+        if (::app.isInitialized) try { PosDb.invalidateTowers() } catch (e: Exception) { }
     }
 
     private fun clean(s: String) = s.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
@@ -156,9 +169,7 @@ object SiteDb {
         val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw Exception("Could not open the file")
         if (bytes.size > 30_000_000) throw Exception("File is too large")
-        val tables: List<Pair<String, List<List<String>>>> =
-            if (bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) readXlsx(bytes)
-            else listOf("CSV" to readCsv(String(bytes, Charsets.UTF_8).removePrefix("﻿")))
+        val tables = readTables(bytes)
 
         var best: Pair<String, List<Site>>? = null
         for ((sheet, rows) in tables) {
@@ -177,6 +188,14 @@ object SiteDb {
         load()
         return ImportResult(list.size, list.count { !it.lat.isNaN() }, sheet)
     }
+
+    /** Reads every sheet of an .xlsx, or a CSV, as rows of text. Shared with [PosDb]. */
+    fun readTables(bytes: ByteArray): List<Pair<String, List<List<String>>>> =
+        if (bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte())
+            readXlsx(bytes).ifEmpty { throw Exception(".xlsb files can't be read. In Excel use Save As → Excel Workbook (.xlsx) or CSV") }
+        else if (bytes.size > 8 && bytes[0] == 0xD0.toByte() && bytes[1] == 0xCF.toByte())
+            throw Exception("Old .xls / .xlsb files can't be read. In Excel use Save As → .xlsx or .csv")
+        else listOf("CSV" to readCsv(String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")))
 
     private fun norm(s: String) = s.uppercase(Locale.US).replace(Regex("[^A-Z0-9]"), "")
 

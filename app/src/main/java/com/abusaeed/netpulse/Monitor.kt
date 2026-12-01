@@ -76,6 +76,7 @@ object Monitor {
         net = NetStateWatcher(app)
         SiteFinder.init(app)
         SiteDb.init(app)
+        PosDb.init(app)
         HistoryStore.init(app)
         CellGuard.init(app)
     }
@@ -211,6 +212,7 @@ object Monitor {
         addTrackPoint(s)
         if (hasPhonePerms()) Alerts.check(app, s)
         SiteFinder.record(s, freshLoc()) { notifyListeners() }
+        PosDb.record(s, freshLoc())
         SignalWidget.maybeUpdate(app)
         if (hasPhonePerms()) {
             HistoryStore.onSnapshot(s, freshLoc())

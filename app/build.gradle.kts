@@ -15,8 +15,8 @@ android {
         applicationId = "com.abusaeed.netpulse"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "6.2.1"
+        versionCode = 19
+        versionName = "6.5"
     }
 
     signingConfigs {

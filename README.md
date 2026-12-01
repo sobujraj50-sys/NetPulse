@@ -45,6 +45,8 @@ When OpenCelliD doesn't know a tower, NetPulse works out where it is from your o
 - **Phase 4 (network tools & QoE):** live ICMP ping chart, traceroute, DNS lookup and fastest-DNS comparison, connection-quality test (bufferbloat grade, call MOS, web page load, video streaming estimate, Google vs Cloudflare, IPv6, CGNAT, MTU), ping and speed tests during drive tests.
 - **Phase 5 (RF engineering):** analysis of each drive log (signal / best-server / technology / throughput maps, sector azimuth wedges, handover ping-pong/late/IRAT, pilot pollution, PCI collision and confusion, band statistics, throughput vs signal), indoor floor-plan heatmap for mobile and Wi-Fi, 3D KML, OpenCelliD and CellMapper upload files, and an RF-analysis page in the PDF report.
 - **Own site list:** import an Excel/CSV of site names + LAT/LON (or eNB / Cell ID) in Settings → Tower finder. The nearest site to the tower is suggested on the CELL tab and confirmed once; after that the name, address and exact tower position are shown. The file stays on the phone.
+- **POS finder:** import the Retailer Profile Report (.xlsx/.csv); search shops by POS code / Flexi / name, nearby shops, SE-wise counts, call / map, nearest site, and the signal automatically measured when standing at a shop. Stays on the phone.
+- **Backup / restore:** Settings → Backup saves the site list, confirmed towers, cell names, tower estimates, POS list + shop signals, settings, history (optionally drive logs) into one .zip that can be restored on any phone.
 - **Phase 6 (security):** fake-tower (IMSI-catcher) warning signs with alerts, Wi-Fi evil-twin detection (heuristic warnings, not proof).
 
 ## Build
